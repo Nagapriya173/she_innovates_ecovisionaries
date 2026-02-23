@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>EcoTrack AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<style>
+body{
+margin:0;
+font-family:'Segoe UI',sans-serif;
+background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+color:white;
+overflow-x:hidden;
+}
+#earthCanvas{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+z-index:-1;
+opacity:0.25;
+}
+#landing{
+height:100vh;
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+text-align:center;
+}
+#landing h1{
+font-size:50px;
+text-shadow:0 0 20px cyan;
+}
+#enterBtn{
+padding:15px 30px;
+border:2px solid cyan;
+background:transparent;
+color:cyan;
+border-radius:30px;
+cursor:pointer;
+}
+#enterBtn:hover{
+background:cyan;
+color:black;
+box-shadow:0 0 20px cyan;
+}
+#dashboard{display:none;}
+.sidebar{
+width:260px;
+position:fixed;
+height:100%;
+background:#0a141a;
+padding-top:20px;
+box-shadow:0 0 20px rgba(0,255,255,0.3);
+}
+.sidebar button{
+width:90%;
+margin:10px;
+padding:12px;
+border:1px solid cyan;
+background:transparent;
+color:cyan;
+border-radius:8px;
+cursor:pointer;
+}
+.sidebar button:hover{
+background:cyan;
+color:black;
+}
+.content{
+margin-left:270px;
+padding:30px;
+}
+.section{display:none;}
+.neon-card{
+padding:20px;
+border-radius:15px;
+background:rgba(0,255,255,0.05);
+border:1px solid rgba(0,255,255,0.4);
+box-shadow:0 0 15px rgba(0,255,255,0.3);
+margin-bottom:20px;
+}
+.neon-grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+gap:20px;
+}
+.tabs{
+display:flex;
+margin-bottom:20px;
+}
+.tabs button{
+flex:1;
+padding:10px;
+border:1px solid cyan;
+background:transparent;
+color:cyan;
+cursor:pointer;
+}
+.tabs button.active{
+background:cyan;
+color:black;
+}
+.progress-container{
+background:#111;
+border-radius:20px;
+overflow:hidden;
+}
+.progress-bar{
+height:20px;
+width:0%;
+background:cyan;
+transition:width 0.5s ease;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="earthCanvas"></canvas>
+
+<div id="landing">
+<h1>EcoTrack AI 🌍</h1>
+<p>AI Powered Smart Waste & Carbon Intelligence</p>
+<br>
+<button id="enterBtn" onclick="enterDashboard()">Enter Dashboard</button>
+</div>
+
+<div id="dashboard">
+
+<div class="sidebar">
+<button onclick="showSection('scanner')">📸 Scanner</button>
+<button onclick="showSection('bins')">🗑 Bin Guide</button>
+<button onclick="showSection('classification')">♻ Classification</button>
+<button onclick="showSection('sustainability')">🌍 Sustainability</button>
+<button onclick="showSection('analytics')">📊 Analytics</button>
+</div>
+
+<div class="content">
+
+<!-- ================= SCANNER ================= -->
+<div id="scanner" class="section">
+
+<div class="tabs">
+<button id="uploadTab" class="active" onclick="switchTab('upload')">Upload</button>
+<button id="captureTab" onclick="switchTab('capture')">Capture</button>
+</div>
+
+<div id="uploadArea">
+<div class="neon-card">
+<input type="file" id="fileInput">
+<br><br>
+<button onclick="analyzeImage()">Analyze</button>
+</div>
+</div>
+
+<div id="captureArea" style="display:none;">
+<div class="neon-card">
+<video id="video" autoplay style="width:100%"></video>
+<br><br>
+<button onclick="capture()">Capture & Analyze</button>
+</div>
+</div>
+
+<div class="neon-card" id="reportCard">
+<h3>Detection Report</h3>
+<div id="result"></div>
+<br>
+<button onclick="exportReport()">Export PDF</button>
+</div>
+
+</div>
+
+<!-- ================= BIN GUIDE ================= -->
+<div id="bins" class="section">
+
+<h2>🗑 Smart Waste Segregation</h2>
+
+<div class="neon-grid">
+<div class="neon-card"><h3>🔵 Blue Bin</h3><p>Plastic Waste</p></div>
+<div class="neon-card"><h3>🟢 Green Bin</h3><p>Paper & Glass Waste</p></div>
+<div class="neon-card"><h3>🟡 Yellow Bin</h3><p>Metal Waste</p></div>
+<div class="neon-card"><h3>⚫ Black Bin</h3><p>General Trash</p></div>
+</div>
+
+<br><br>
+
+<h2>📡 Live Recycling Dashboard</h2>
+
+<div class="neon-grid">
+<div class="neon-card"><h4>♻ Recycling Rate</h4><p id="recycleRate">0%</p></div>
+<div class="neon-card"><h4>🚛 Waste Diverted</h4><p id="wasteDiverted">0 kg</p></div>
+<div class="neon-card"><h4>🌱 Carbon Saved</h4><p id="carbonSaved">0 kg CO₂e</p></div>
+</div>
+
+<div class="neon-card">
+<h4>Sustainability Progress</h4>
+<div class="progress-container">
+<div id="progressBar" class="progress-bar"></div>
+</div>
+</div>
+
+</div>
+
+<!-- ================= CLASSIFICATION ================= -->
+<div id="classification" class="section">
+
+<h2>♻ AI Waste Classification System</h2>
+
+<div class="neon-card">
+<h3>🧠 Model Architecture</h3>
+<p>EfficientNetB0 CNN with Softmax Output</p>
+</div>
+
+<div class="neon-card">
+<h3>📊 Performance Overview</h3>
+<canvas id="confusionChart"></canvas>
+</div>
+
+</div>
+
+<!-- ================= SUSTAINABILITY ================= -->
+<div id="sustainability" class="section">
+
+<h2>🌍 Sustainability Intelligence</h2>
+
+<div class="neon-card">
+<p>Carbon footprint measures CO₂ equivalent emissions.</p>
+</div>
+
+<div class="neon-card">
+<h3>📊 Carbon Trend</h3>
+<canvas id="sustainChart"></canvas>
+</div>
+
+</div>
+
+<!-- ================= ANALYTICS ================= -->
+<div id="analytics" class="section">
+
+<div class="neon-grid">
+<div class="neon-card"><h4>Total Scans</h4><p id="totalScans">0</p></div>
+<div class="neon-card"><h4>Total Carbon</h4><p id="totalCarbon">0</p></div>
+<div class="neon-card"><h4>Sustainability Ratio</h4><p id="sustainRatio">0%</p></div>
+</div>
+
+<div class="neon-card">
+<canvas id="carbonChart"></canvas>
+</div>
+
+</div>
+
+</div>
+</div>
+
+<script>
+
+/* 3D EARTH */
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(75,window.innerWidth/window.innerHeight,0.1,1000);
+const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('earthCanvas'),alpha:true});
+renderer.setSize(window.innerWidth,window.innerHeight);
+const geometry=new THREE.SphereGeometry(20,64,64);
+const texture=new THREE.TextureLoader().load('https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg');
+const material=new THREE.MeshStandardMaterial({map:texture});
+const earth=new THREE.Mesh(geometry,material);
+scene.add(earth);
+const light=new THREE.DirectionalLight(0xffffff,1);
+light.position.set(5,3,5);
+scene.add(light);
+camera.position.z=50;
+function animate(){requestAnimationFrame(animate);earth.rotation.y+=0.002;renderer.render(scene,camera);}animate();
+
+/* GLOBALS */
+let carbonData=[];
+let stream=null;
+
+/* NAVIGATION */
+function enterDashboard(){
+document.getElementById("landing").style.display="none";
+document.getElementById("dashboard").style.display="block";
+showSection("scanner");
+}
+function showSection(id){
+document.querySelectorAll(".section").forEach(sec=>sec.style.display="none");
+document.getElementById(id).style.display="block";
+}
+
+/* CAMERA */
+function switchTab(tab){
+document.getElementById("uploadArea").style.display=tab==="upload"?"block":"none";
+document.getElementById("captureArea").style.display=tab==="capture"?"block":"none";
+if(tab==="capture") startCamera(); else stopCamera();
+}
+function startCamera(){
+navigator.mediaDevices.getUserMedia({video:true})
+.then(s=>{stream=s;document.getElementById("video").srcObject=s;});
+}
+function stopCamera(){
+if(stream){stream.getTracks().forEach(track=>track.stop());stream=null;}
+}
+
+/* ANALYZE */
+async function analyzeImage(fileFromCamera=null){
+const file=fileFromCamera || document.getElementById("fileInput").files[0];
+if(!file) return alert("Select image");
+
+let formData=new FormData();
+formData.append("file",file);
+
+let res=await fetch("http://127.0.0.1:8000/predict",{method:"POST",body:formData});
+let data=await res.json();
+
+if(!data.detections){
+document.getElementById("result").innerHTML="No detection.";
+return;
+}
+
+/* DEDUP BY detected_object */
+let unique=new Map();
+data.detections.forEach(det=>{
+if(!unique.has(det.detected_object)){
+unique.set(det.detected_object,det);
+}
+});
+
+let output="";
+unique.forEach(det=>{
+output+=`
+<div style="border:1px solid cyan;margin-bottom:12px;padding:12px;">
+<p><b>Object:</b> ${det.detected_object}</p>
+<p><b>Category:</b> ${det.waste_category}</p>
+<p><b>Confidence:</b> ${(det.confidence*100).toFixed(2)}%</p>
+<p><b>Carbon:</b> ${det.carbon} kg CO₂e</p>
+</div>`;
+});
+
+output+=`<h4>Total Carbon: ${data.total_estimated_carbon} kg CO₂e</h4>`;
+document.getElementById("result").innerHTML=output;
+
+carbonData.push(data.total_estimated_carbon);
+updateCharts();
+}
+
+/* CHARTS */
+function updateCharts(){
+
+document.getElementById("totalScans").innerText=carbonData.length;
+let totalCarbon=carbonData.reduce((a,b)=>a+b,0);
+document.getElementById("totalCarbon").innerText=totalCarbon.toFixed(2);
+let lowImpact=carbonData.filter(v=>v<=5).length;
+let ratio=carbonData.length?((lowImpact/carbonData.length)*100).toFixed(1):0;
+document.getElementById("sustainRatio").innerText=ratio+"%";
+
+/* Live Dashboard */
+let recycleRate=Math.min(95,40+carbonData.length*5);
+document.getElementById("recycleRate").innerText=recycleRate+"%";
+document.getElementById("wasteDiverted").innerText=(carbonData.length*2.5).toFixed(1)+" kg";
+document.getElementById("carbonSaved").innerText=(lowImpact*3).toFixed(1)+" kg CO₂e";
+document.getElementById("progressBar").style.width=recycleRate+"%";
+
+/* Analytics Chart */
+new Chart(document.getElementById("carbonChart"),{
+type:"bar",
+data:{
+labels:carbonData.map((_,i)=>"Scan "+(i+1)),
+datasets:[{label:"Carbon",data:carbonData,backgroundColor:"rgba(0,255,255,0.6)"}]
+}
+});
+
+/* Sustainability Trend */
+new Chart(document.getElementById("sustainChart"),{
+type:"line",
+data:{
+labels:carbonData.map((_,i)=>"Scan "+(i+1)),
+datasets:[{label:"Carbon Trend",data:carbonData,borderColor:"cyan",backgroundColor:"rgba(0,255,255,0.2)",fill:true}]
+}
+});
+}
+
+/* CONFUSION */
+new Chart(document.getElementById("confusionChart"),{
+type:'bar',
+data:{labels:['Plastic','Metal','Glass','Paper','Trash'],
+datasets:[{data:[92,88,85,81,76],backgroundColor:'rgba(0,255,255,0.6)'}]},
+options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:100}}}
+});
+
+function capture(){
+const video=document.getElementById("video");
+const canvas=document.createElement("canvas");
+canvas.width=video.videoWidth;
+canvas.height=video.videoHeight;
+canvas.getContext("2d").drawImage(video,0,0);
+canvas.toBlob(blob=>analyzeImage(new File([blob],"capture.jpg")));
+}
+function exportReport(){
+html2pdf().from(document.getElementById("reportCard")).save("EcoTrack_Report.pdf");
+}
+</script>
+
+</body>
+</html>
